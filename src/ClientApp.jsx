@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { Dumbbell, User, Users, Calendar, Utensils, TrendingUp, Camera, Bell, Plus, Trash2, ChevronRight, ChevronLeft, LogOut, Mail, RefreshCw, Video, X, ArrowUp, Edit3, Save, Lock } from "lucide-react";
+import { Dumbbell, User, Users, Calendar, Utensils, TrendingUp, Camera, Bell, Plus, Trash2, ChevronRight, ChevronLeft, LogOut, Mail, RefreshCw, Video, X, ArrowUp, Edit3, Save } from "lucide-react";
 import { supabase } from "./lib/supabaseClient";
 import { getClientMembership, getClientNutrition } from "./lib/profiles";
 import { getTrainingProgram, getTrainingPrograms } from "./lib/training_programs";
@@ -245,7 +245,6 @@ export default function ClientApp({ me, onLogout }) {
             <ClientDayDetail
               program={program}
               dayIdx={selectedDay}
-              locked={selectedDay !== todayIndex()}
               exerciseUpdates={exerciseUpdates}
               onUpdateExercise={updateExerciseDraft}
               onSubmit={submitWorkout}
@@ -312,7 +311,6 @@ function ClientToday({ program, exerciseUpdates, onUpdateExercise, onSubmit }) {
     <ClientDayDetail
       program={program}
       dayIdx={idx}
-      locked={false}
       exerciseUpdates={exerciseUpdates}
       onUpdateExercise={onUpdateExercise}
       onSubmit={onSubmit}
@@ -320,7 +318,7 @@ function ClientToday({ program, exerciseUpdates, onUpdateExercise, onSubmit }) {
   );
 }
 
-function ClientDayDetail({ program, dayIdx, locked, exerciseUpdates, onUpdateExercise, onSubmit, onBack }) {
+function ClientDayDetail({ program, dayIdx, exerciseUpdates, onUpdateExercise, onSubmit, onBack }) {
   const day = program?.days?.[dayIdx];
   const [openVideo, setOpenVideo] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -371,14 +369,9 @@ function ClientDayDetail({ program, dayIdx, locked, exerciseUpdates, onUpdateExe
     <div>
       <Back />
       <div className="flex items-center justify-between mb-3">
-        <Header>{DAYS[dayIdx]}{locked ? " - pregled" : " - Tvoj trening"}</Header>
+        <Header>{DAYS[dayIdx]}{" Tvoj trening"}</Header>
         <span className="app-progress-chip font-mono text-xs px-2 py-1 rounded">{doneCount} / {day.exercises.length} urađeno</span>
       </div>
-      {locked && (
-        <p className="text-xs bg-neutral-100 border-2 border-neutral-200 rounded-lg p-2 mb-2 font-mono text-neutral-500 flex items-center gap-1">
-          <Lock size={12} /> Samo pregled - ovaj trening se otključava na sam dan ({DAYS[dayIdx]}).
-        </p>
-      )}
       <div className="space-y-3">
         {day.exercises.map((ex) => {
           const embed = youtubeEmbed(ex.videoUrl);
@@ -394,7 +387,7 @@ function ClientDayDetail({ program, dayIdx, locked, exerciseUpdates, onUpdateExe
                         type="checkbox"
                         checked={Boolean(exerciseUpdates[ex.id]?.done)}
                         onChange={(event) => onUpdateExercise(ex.id, "done", event.target.checked)}
-                        disabled={locked || submittedToday}
+                        disabled={submittedToday}
                         className="h-5 w-5 accent-[#3F765D]"
                       />
                       Urađeno
@@ -412,64 +405,60 @@ function ClientDayDetail({ program, dayIdx, locked, exerciseUpdates, onUpdateExe
                   <a href={ex.videoUrl} target="_blank" rel="noreferrer" className="block mt-2 text-xs underline text-[#2F6FB0]">Otvori snimak vežbe</a>
                 )
               )}
-              {!locked && (
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <label className="text-[11px] font-bold text-neutral-500">
-                    Stvarna težina (kg)
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.5"
-                      placeholder={`${ex.weight} kg`}
-                      value={exerciseUpdates[ex.id]?.actualWeight ?? ""}
-                      onChange={(event) => onUpdateExercise(ex.id, "actualWeight", event.target.value)}
-                      disabled={submittedToday}
-                      className="mt-1 w-full rounded-lg border px-2 py-2 text-sm"
-                    />
-                  </label>
-                  <label className="text-[11px] font-bold text-neutral-500">
-                    Stvarno ponavljanja
-                    <input
-                      type="number"
-                      min="0"
-                      placeholder={`${ex.repsMin}-${ex.repsMax}`}
-                      value={exerciseUpdates[ex.id]?.actualReps ?? ""}
-                      onChange={(event) => onUpdateExercise(ex.id, "actualReps", event.target.value)}
-                      disabled={submittedToday}
-                      className="mt-1 w-full rounded-lg border px-2 py-2 text-sm"
-                    />
-                  </label>
-                  <textarea
-                    placeholder="Napomena (opciono)"
-                    className="col-span-2 w-full rounded-lg border p-2 text-xs"
-                    rows={2}
-                    value={exerciseUpdates[ex.id]?.note ?? ""}
-                    onChange={(event) => onUpdateExercise(ex.id, "note", event.target.value)}
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <label className="text-[11px] font-bold text-neutral-500">
+                  Stvarna težina (kg)
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    placeholder={`${ex.weight} kg`}
+                    value={exerciseUpdates[ex.id]?.actualWeight ?? ""}
+                    onChange={(event) => onUpdateExercise(ex.id, "actualWeight", event.target.value)}
                     disabled={submittedToday}
+                    className="mt-1 w-full rounded-lg border px-2 py-2 text-sm"
                   />
-                </div>
-              )}
+                </label>
+                <label className="text-[11px] font-bold text-neutral-500">
+                  Stvarno ponavljanja
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder={`${ex.repsMin}-${ex.repsMax}`}
+                    value={exerciseUpdates[ex.id]?.actualReps ?? ""}
+                    onChange={(event) => onUpdateExercise(ex.id, "actualReps", event.target.value)}
+                    disabled={submittedToday}
+                    className="mt-1 w-full rounded-lg border px-2 py-2 text-sm"
+                  />
+                </label>
+                <textarea
+                  placeholder="Napomena (opciono)"
+                  className="col-span-2 w-full rounded-lg border p-2 text-xs"
+                  rows={2}
+                  value={exerciseUpdates[ex.id]?.note ?? ""}
+                  onChange={(event) => onUpdateExercise(ex.id, "note", event.target.value)}
+                  disabled={submittedToday}
+                />
+              </div>
             </Panel>
           );
         })}
       </div>
-      {!locked && (
-        <div className="mt-4">
-          {submittedToday ? (
-            <div className="rounded-xl border border-green-200 bg-green-50 p-3 text-center text-sm font-bold text-green-800">
-              <p>Izveštaj o treningu je sačuvan.</p>
-              {submitWarning && <p role="status" className="mt-1 font-medium text-amber-800">{submitWarning}</p>}
-            </div>
-          ) : (
-            <>
-              {submitError && <p role="alert" className="mb-2 text-sm font-semibold text-red-700">{submitError}</p>}
-              <Btn color="green" onClick={handleSubmit} disabled={submitting} className="w-full py-3">
-                {submitting ? "Šaljem izveštaj..." : "Završi trening i pošalji treneru"}
-              </Btn>
-            </>
-          )}
-        </div>
-      )}
+      <div className="mt-4">
+        {submittedToday ? (
+          <div className="rounded-xl border border-green-200 bg-green-50 p-3 text-center text-sm font-bold text-green-800">
+            <p>Izveštaj o treningu je sačuvan.</p>
+            {submitWarning && <p role="status" className="mt-1 font-medium text-amber-800">{submitWarning}</p>}
+          </div>
+        ) : (
+          <>
+            {submitError && <p role="alert" className="mb-2 text-sm font-semibold text-red-700">{submitError}</p>}
+            <Btn color="green" onClick={handleSubmit} disabled={submitting} className="w-full py-3">
+              {submitting ? "Šaljem izveštaj..." : "Završi trening i pošalji treneru"}
+            </Btn>
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -487,7 +476,6 @@ function ClientWeek({ program, onSelectDay }) {
               <p className="font-bold text-sm flex items-center gap-1.5">
                 {d.day} {i === idx && <span className="text-[9px] bg-[#2F6FB0] text-white px-1.5 py-0.5 rounded">DANAS</span>}
               </p>
-              {i !== idx && <Lock size={12} className="text-neutral-300" />}
             </div>
             {d.exercises.length === 0 ? (
               <p className="text-xs text-neutral-400 font-mono">Odmor</p>

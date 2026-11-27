@@ -77,7 +77,9 @@ export default function ClientApp({ me, onLogout }) {
         savedExerciseUpdates[exercise.id] = {
           done: Boolean(exercise.done),
           actualWeight: exercise.actualWeight ?? "",
-          actualReps: exercise.actualReps ?? "",
+          actualReps: exercise.actualReps === ""
+            ? exercise.repsMin ?? ""
+            : exercise.actualReps ?? exercise.repsMin ?? "",
           note: exercise.note ?? "",
         };
       });
@@ -97,7 +99,9 @@ export default function ClientApp({ me, onLogout }) {
           updates[exercise.id] = {
             done: Boolean(exercise.done),
             actualWeight: exercise.actualWeight ?? "",
-            actualReps: exercise.actualReps ?? "",
+            actualReps: exercise.actualReps === ""
+              ? exercise.repsMin ?? ""
+              : exercise.actualReps ?? exercise.repsMin ?? "",
             note: exercise.note ?? "",
           };
         }
@@ -120,10 +124,16 @@ export default function ClientApp({ me, onLogout }) {
     if (!w) return { ok: false, error: "Nema programa za ovu nedelju." };
     const day = w.days[dayIdx];
     if (!day) return { ok: false, error: "Nije pronađen trening za ovaj dan." };
-    const submittedExercises = day.exercises.map((exercise) => ({
-      ...exercise,
-      ...exerciseUpdates[exercise.id],
-    }));
+    const submittedExercises = day.exercises.map((exercise) => {
+      const updates = exerciseUpdates[exercise.id] || {};
+      return {
+        ...exercise,
+        ...updates,
+        actualReps: updates.actualReps === ""
+          ? exercise.repsMin
+          : updates.actualReps ?? exercise.repsMin,
+      };
+    });
     const submittedAt = new Date().toISOString();
     const submittedDate = localDateId(new Date(submittedAt));
     const savedReport = await submitWorkoutReport(
@@ -413,7 +423,7 @@ function ClientDayDetail({ program, dayIdx, exerciseUpdates, onUpdateExercise, o
                     min="0"
                     step="0.5"
                     placeholder={`${ex.weight} kg`}
-                    value={exerciseUpdates[ex.id]?.actualWeight ?? ""}
+                    value={exerciseUpdates[ex.id]?.actualWeight ?? ex.weight}
                     onChange={(event) => onUpdateExercise(ex.id, "actualWeight", event.target.value)}
                     disabled={submittedToday}
                     className="mt-1 w-full rounded-lg border px-2 py-2 text-sm"
@@ -425,14 +435,14 @@ function ClientDayDetail({ program, dayIdx, exerciseUpdates, onUpdateExercise, o
                     type="number"
                     min="0"
                     placeholder={`${ex.repsMin}-${ex.repsMax}`}
-                    value={exerciseUpdates[ex.id]?.actualReps ?? ""}
+                    value={exerciseUpdates[ex.id]?.actualReps ?? ex.repsMin}
                     onChange={(event) => onUpdateExercise(ex.id, "actualReps", event.target.value)}
                     disabled={submittedToday}
                     className="mt-1 w-full rounded-lg border px-2 py-2 text-sm"
                   />
                 </label>
                 <textarea
-                  placeholder="Napomena (opciono)"
+                  placeholder="Napomena:"
                   className="col-span-2 w-full rounded-lg border p-2 text-xs"
                   rows={2}
                   value={exerciseUpdates[ex.id]?.note ?? ""}

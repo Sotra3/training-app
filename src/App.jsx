@@ -90,23 +90,27 @@ export default function App() {
   return <ClientApp me={me} onLogout={() => supabase.auth.signOut()} />;
 }
 
-function Shell({ title, icon, tabs, active, setActive, onLogout, right }) {
-  return (
-    <div className="min-h-screen bg-[#F3F4F1] pb-20">
-      <div className="bg-neutral-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-10">
-        <div className="flex items-center gap-2 font-black uppercase tracking-wide">
-          {icon} {title}
-        </div>
-        <div className="flex items-center gap-3">
-          {right}
-          <button onClick={onLogout}><LogOut size={18} /></button>
-        </div>
-      </div>
-      <div className="max-w-4xl mx-auto p-4">{tabs[active]}</div>
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t-2 border-neutral-900 flex max-w-4xl mx-auto">
-        {Object.keys(tabs).map((k) => null)}
-      </div>
-    </div>
+ return (
+    <BrowserRouter>
+      <Routes>
+        {me.role === "client" && (
+          <Route path="/client/*" element={<ClientApp me={me} onLogout={...} />} />
+        )}
+
+        {me.role === "admin" && (
+          <Route path="/trainer/*" element={<TrainerApp me={me} onLogout={...} />} />
+        )}
+
+        <Route
+          path="*"
+          element={
+            <Navigate
+              to={me.role === "client" ? "/client/today" : "/trainer/clients"}
+              replace
+            />
+          }
+        />
+      </Routes>
+    </BrowserRouter>
   );
-}
 

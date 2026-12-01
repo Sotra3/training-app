@@ -76,7 +76,7 @@ export default function ClientApp({ me, onLogout }) {
       report.exercises.forEach((exercise) => {
         savedExerciseUpdates[exercise.id] = {
           done: Boolean(exercise.done),
-          actualWeight: exercise.actualWeight ?? "",
+          actualWeight: exercise.actualWeight ?? exercise.weight,
           actualReps: exercise.actualReps === ""
             ? exercise.repsMin ?? ""
             : exercise.actualReps ?? exercise.repsMin ?? "",
@@ -98,7 +98,7 @@ export default function ClientApp({ me, onLogout }) {
         if (!updates[exercise.id]) {
           updates[exercise.id] = {
             done: Boolean(exercise.done),
-            actualWeight: exercise.actualWeight ?? "",
+            actualWeight: exercise.actualWeight ?? exercise.weight,
             actualReps: exercise.actualReps === ""
               ? exercise.repsMin ?? ""
               : exercise.actualReps ?? exercise.repsMin ?? "",
@@ -129,6 +129,9 @@ export default function ClientApp({ me, onLogout }) {
       return {
         ...exercise,
         ...updates,
+        actualWeight: updates.actualWeight === ""
+          ? exercise.weight
+          : updates.actualWeight ?? exercise.weight,
         actualReps: updates.actualReps === ""
           ? exercise.repsMin
           : updates.actualReps ?? exercise.repsMin,
